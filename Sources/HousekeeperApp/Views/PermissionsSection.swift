@@ -30,19 +30,16 @@ struct PermissionsSection: View {
     @State private var isCheckingTV = false
 
     var body: some View {
-        SectionLabel(title: "Permissions")
-        GlassCard {
+        Section {
             PhotosPermissionRow(status: photosStatus, onRequest: {
                 photosStatus = PermissionsChecker.requestPhotosAccess()
             })
-            Divider().overlay(HousekeeperTheme.divider).padding(.leading, 14)
             AutomationPermissionRow(
                 appName: "Music",
                 status: musicStatus,
                 isChecking: isCheckingMusic,
                 onCheck: { check(app: "Music") }
             )
-            Divider().overlay(HousekeeperTheme.divider).padding(.leading, 14)
             AutomationPermissionRow(
                 appName: "TV",
                 status: tvStatus,
@@ -92,28 +89,22 @@ private struct PhotosPermissionRow: View {
     let onRequest: () -> Void
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Photos").font(.system(size: 13, weight: .semibold)).foregroundStyle(HousekeeperTheme.primaryText)
-                Text("Needed by the Import to Library action when importing photos or videos.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(HousekeeperTheme.secondaryText)
+        LabeledContent {
+            HStack {
+                PermissionStatusBadge(status: status)
+                switch status {
+                case .unknown:
+                    Button("Request Access", action: onRequest)
+                case .denied, .restricted:
+                    Button("Open Settings") { SystemSettings.openPrivacyPane(.photos) }
+                case .granted:
+                    EmptyView()
+                }
             }
-            Spacer()
-            PermissionStatusBadge(status: status)
-            switch status {
-            case .unknown:
-                Button("Request Access", action: onRequest)
-                    .buttonStyle(SecondaryButtonStyle())
-            case .denied, .restricted:
-                Button("Open Settings") { SystemSettings.openPrivacyPane(.photos) }
-                    .buttonStyle(SecondaryButtonStyle())
-            case .granted:
-                EmptyView()
-            }
+        } label: {
+            Text("Photos")
+            Text("Needed by the Import to Library action when importing photos or videos.")
         }
-        .padding(.vertical, 10)
-        .padding(.horizontal, 14)
     }
 }
 
@@ -124,38 +115,31 @@ private struct AutomationPermissionRow: View {
     let onCheck: () -> Void
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(appName) automation").font(.system(size: 13, weight: .semibold)).foregroundStyle(HousekeeperTheme.primaryText)
-                Text("Needed by the Import to Library action when importing into \(appName).")
-                    .font(.system(size: 11))
-                    .foregroundStyle(HousekeeperTheme.secondaryText)
+        LabeledContent {
+            HStack {
+                if isChecking {
+                    ProgressView().controlSize(.small)
+                } else {
+                    PermissionStatusBadge(status: status)
+                }
+                switch status {
+                case .granted:
+                    EmptyView()
+                case .denied, .restricted:
+                    Button("Open Settings") { SystemSettings.openPrivacyPane(.automation) }
+                    Button("Check Again", action: onCheck)
+                        .disabled(isChecking)
+                        .help("Talks to \(appName) to verify automation access — launches it if it isn't already running.")
+                case .unknown:
+                    Button("Check Access", action: onCheck)
+                        .disabled(isChecking)
+                        .help("Talks to \(appName) to verify automation access — launches it if it isn't already running.")
+                }
             }
-            Spacer()
-            if isChecking {
-                ProgressView().controlSize(.small)
-            } else {
-                PermissionStatusBadge(status: status)
-            }
-            switch status {
-            case .granted:
-                EmptyView()
-            case .denied, .restricted:
-                Button("Open Settings") { SystemSettings.openPrivacyPane(.automation) }
-                    .buttonStyle(SecondaryButtonStyle())
-                Button("Check Again", action: onCheck)
-                    .buttonStyle(SecondaryButtonStyle())
-                    .disabled(isChecking)
-                    .help("Talks to \(appName) to verify automation access — launches it if it isn't already running.")
-            case .unknown:
-                Button("Check Access", action: onCheck)
-                    .buttonStyle(SecondaryButtonStyle())
-                    .disabled(isChecking)
-                    .help("Talks to \(appName) to verify automation access — launches it if it isn't already running.")
-            }
+        } label: {
+            Text("\(appName) automation")
+            Text("Needed by the Import to Library action when importing into \(appName).")
         }
-        .padding(.vertical, 10)
-        .padding(.horizontal, 14)
     }
 }
 
@@ -182,8 +166,8 @@ private struct PermissionStatusBadge: View {
 
     private var color: Color {
         switch status {
-        case .granted: return HousekeeperTheme.success
-        case .denied, .restricted: return HousekeeperTheme.danger
+        case .granted: return .green
+        case .denied, .restricted: return .red
         case .unknown: return .orange
         }
     }

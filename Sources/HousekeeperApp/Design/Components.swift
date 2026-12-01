@@ -157,32 +157,6 @@ struct PickerRow<Value: Hashable, Content: View>: View {
     }
 }
 
-/// A title/subtitle row with a trailing borderless action button, e.g.
-/// "Check for updates now".
-struct SettingsActionRow: View {
-    let title: String
-    let subtitle: String?
-    let buttonTitle: String
-    let action: () -> Void
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(HousekeeperTheme.primaryText)
-                if let subtitle {
-                    Text(subtitle).font(.system(size: 11)).foregroundStyle(HousekeeperTheme.secondaryText)
-                }
-            }
-            Spacer()
-            Button(buttonTitle, action: action)
-                .buttonStyle(.bordered)
-                .tint(HousekeeperTheme.accent)
-        }
-        .padding(.vertical, 10)
-        .padding(.horizontal, 14)
-    }
-}
-
 /// Borderless footer link, e.g. "Settings" / "Quit".
 struct FooterLink: View {
     let title: String
